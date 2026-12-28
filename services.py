@@ -11,7 +11,7 @@ from models import (
 )
 
 class InsuranceBillingEngine:
-    CONTROLLED_DRUG_SURCHARGE = 15.0
+    CONTROLLED_DRUG_SURCHARGE = 20.0
 
     @classmethod
     def compute_patient_copay(cls, items_total: float, insurance: Optional[InsurancePolicy], contains_controlled: bool) -> float:
