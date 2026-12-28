@@ -64,6 +64,8 @@ class InventoryDispensingManager:
             med = self.inventory.get(item.medication_id)
             if not med:
                 raise ValidationError(f"Medication {item.medication_id} does not exist.")
+            if not item.dosage_instructions.strip():
+                raise ValidationError("Dosage instructions are required.")
             if med.schedule == DrugSchedule.CONTROLLED_NARCOTIC:
                 contains_controlled = True
                 if not order.doctor_registration:
