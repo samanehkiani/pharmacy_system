@@ -10,7 +10,7 @@ from services import InsuranceBillingEngine, InventoryDispensingManager
 @pytest.mark.parametrize("total,coverage,limit,is_controlled,expected_copay", [
     (100.0, 0.70, 500.0, False, 30.0),    # 70% covered, patient pays 30
     (500.0, 0.80, 200.0, False, 300.0),   # 80% is 400, capped at 200, patient pays 300
-    (100.0, 0.50, 500.0, True, 65.0),     # 50 covered + 15 controlled surcharge
+    (100.0, 0.50, 500.0, True, 70.0),     # 50 covered + 15 controlled surcharge
 ])
 def test_insurance_copay_calculation(total, coverage, limit, is_controlled, expected_copay):
     policy = InsurancePolicy(coverage_ratio=coverage, max_claim_limit=limit)

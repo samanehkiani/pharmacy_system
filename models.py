@@ -8,6 +8,8 @@ class DrugSchedule(Enum):
     OVER_THE_COUNTER = "otc"
     PRESCRIPTION_ONLY = "rx_only"
     CONTROLLED_NARCOTIC = "controlled"
+    VACCINE = "vaccine"
+    
 
 class OrderStatus(Enum):
     PENDING = "pending"

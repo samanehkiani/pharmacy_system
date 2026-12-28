@@ -12,7 +12,7 @@ from models import (
 
 
 class InsuranceBillingEngine:
-    CONTROLLED_DRUG_SURCHARGE = 15.0
+    CONTROLLED_DRUG_SURCHARGE = 20.0
     MAX_CLAIM_CEILING = 1000.0
 
     @classmethod
