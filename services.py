@@ -10,11 +10,19 @@ from models import (
     OrderStatus, InsurancePolicy
 )
 
+
 class InsuranceBillingEngine:
     CONTROLLED_DRUG_SURCHARGE = 20.0
+    MAX_CLAIM_CEILING = 1000.0
 
     @classmethod
-    def compute_patient_copay(cls, items_total: float, insurance: Optional[InsurancePolicy], contains_controlled: bool) -> float:
+    def compute_patient_copay(
+        cls,
+        items_total: float,
+        insurance: Optional[InsurancePolicy],
+        contains_controlled: bool
+    ) -> float:
+
         if items_total < 0:
             raise ValidationError("Items total cannot be negative.")
 
@@ -22,7 +30,11 @@ class InsuranceBillingEngine:
             total = items_total
         else:
             insurance_share = items_total * insurance.coverage_ratio
-            actual_covered = min(insurance_share, insurance.max_claim_limit)
+            actual_covered = min(
+                insurance_share,
+                insurance.max_claim_limit,
+                cls.MAX_CLAIM_CEILING
+            )
             total = items_total - actual_covered
 
         if contains_controlled:
