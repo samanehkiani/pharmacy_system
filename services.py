@@ -25,7 +25,6 @@ class InsuranceBillingEngine:
 
         if items_total < 0:
             raise ValidationError("Items total cannot be negative.")
-
         if not insurance:
             total = items_total
         else:
@@ -54,7 +53,6 @@ class InventoryDispensingManager:
     def dispense_prescription(self, order: PrescriptionOrder, current_date: date) -> float:
         if order.status == OrderStatus.DISPENSED:
             raise PrescriptionAlreadyDispensedError("Prescription order has already been fulfilled.")
-
         if not order.items:
             raise ValidationError("Prescription contains no medication line items.")
 
@@ -66,7 +64,6 @@ class InventoryDispensingManager:
             med = self.inventory.get(item.medication_id)
             if not med:
                 raise ValidationError(f"Medication {item.medication_id} does not exist.")
-
             if med.schedule == DrugSchedule.CONTROLLED_NARCOTIC:
                 contains_controlled = True
                 if not order.doctor_registration:
@@ -81,18 +78,16 @@ class InventoryDispensingManager:
 
             if usable_stock < item.prescribed_quantity:
                 raise InsufficientStockError(f"Insufficient non-expired inventory for medication: {med.brand_name}.")
-
             calculated_items_cost += (med.unit_price * item.prescribed_quantity)
 
         # Second pass: deduct inventory
         for item in order.items:
             med = self.inventory[item.medication_id]
             remaining_to_deduct = item.prescribed_quantity
-
             for batch in sorted(med.batches, key=lambda b: b.expiration_date):
                 if batch.expiration_date <= current_date or batch.quantity_in_stock == 0:
                     continue
-                
+
                 deduct_qty = min(batch.quantity_in_stock, remaining_to_deduct)
                 batch.quantity_in_stock -= deduct_qty
                 remaining_to_deduct -= deduct_qty
@@ -108,3 +103,11 @@ class InventoryDispensingManager:
         order.final_patient_copay = copay
         self.orders.append(order)
         return copay
+
+    def find_expired_batches(self, current_date: date) -> list:
+        return [
+            b
+            for m in self.inventory.values()
+            for b in m.batches
+            if b.expiration_date <= current_date
+        ]
