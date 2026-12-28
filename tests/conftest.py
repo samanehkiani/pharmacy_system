@@ -1,3 +1,4 @@
+from services import InventoryDispensingManager
 import pytest
 from datetime import date
 from models import (
@@ -36,3 +37,23 @@ def morphine_controlled():
 @pytest.fixture
 def gold_insurance():
     return InsurancePolicy(provider_name="MedicarePlus", coverage_ratio=0.80, max_claim_limit=300.0)
+@pytest.fixture
+def pharmacy_shelves(amoxicillin_antibiotic, morphine_controlled):
+    manager = InventoryDispensingManager()
+    manager.register_medication(amoxicillin_antibiotic)
+    manager.register_medication(morphine_controlled)
+
+    snapshot = [
+        (med, list(med.batches), [b.quantity_in_stock for b in med.batches])
+        for med in manager.inventory.values()
+    ]
+
+    yield manager
+
+    # teardown: restore batches and stock
+    for med, batches, quantities in snapshot:
+        med.batches = batches
+        for batch, quantity in zip(batches, quantities):
+            batch.quantity_in_stock = quantity
+
+    manager.orders.clear()
