@@ -58,3 +58,21 @@ def test_controlled_substance_requires_doctor(morphine_controlled):
 
     with pytest.raises(PrescriptionRequiredError):
         manager.dispense_prescription(order, current_date=date(2025, 1, 1))
+
+@pytest.mark.parametrize("total,coverage,limit,is_controlled,expected_copay", [
+    (0.0, 0.70, 500.0, False, 0.0),        # empty invoice
+    (1000.0, 0.90, 100.0, True, 920.0),    # cap 100 + surcharge 20
+    (200.0, 0.0, 500.0, False, 200.0),     # no coverage
+    (200.0, 1.0, 500.0, True, 20.0),       # full coverage, surcharge only
+    (5000.0, 0.90, 9999.0, False, 4000.0), # global ceiling 1000
+])
+def test_copay_edge_cases(total, coverage, limit, is_controlled, expected_copay):
+    policy = InsurancePolicy(coverage_ratio=coverage, max_claim_limit=limit)
+    assert InsuranceBillingEngine.compute_patient_copay(total, policy, is_controlled) == expected_copay
+
+def test_copay_without_insurance():
+    assert InsuranceBillingEngine.compute_patient_copay(100.0, None, False) == 100.0
+
+def test_negative_total_rejected():
+    with pytest.raises(ValidationError):
+        InsuranceBillingEngine.compute_patient_copay(-1.0, None, False)
