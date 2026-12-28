@@ -4,7 +4,9 @@ from exceptions import (
     ValidationError, InsufficientStockError, 
     PrescriptionRequiredError, PrescriptionAlreadyDispensedError
 )
-from models import PrescriptionOrder, PrescriptionItem, InsurancePolicy
+from models import (
+    PrescriptionOrder, PrescriptionItem, InsurancePolicy, MedicationBatch
+)
 from services import InsuranceBillingEngine, InventoryDispensingManager
 
 @pytest.mark.parametrize("total,coverage,limit,is_controlled,expected_copay", [
@@ -76,3 +78,35 @@ def test_copay_without_insurance():
 def test_negative_total_rejected():
     with pytest.raises(ValidationError):
         InsuranceBillingEngine.compute_patient_copay(-1.0, None, False)
+def make_order(med_id, quantity=1, doctor="DOC-1", dosage="1/day"):
+    item = PrescriptionItem(
+        medication_id=med_id,
+        prescribed_quantity=quantity,
+        dosage_instructions=dosage
+    )
+    return PrescriptionOrder(doctor_registration=doctor, items=[item])
+
+
+def test_cannot_dispense_twice(pharmacy_shelves, amoxicillin_antibiotic):
+    order = make_order(amoxicillin_antibiotic.id, quantity=2)
+    pharmacy_shelves.dispense_prescription(order, date(2025, 1, 1))
+    with pytest.raises(PrescriptionAlreadyDispensedError):
+        pharmacy_shelves.dispense_prescription(order, date(2025, 1, 1))
+    assert amoxicillin_antibiotic.total_stock == 48
+
+
+def test_deduction_uses_earliest_usable_batch(pharmacy_shelves, amoxicillin_antibiotic):
+    batches = amoxicillin_antibiotic.batches
+    batches.append(MedicationBatch("EMPTY", date(2025, 2, 1), 0))
+    batches.append(MedicationBatch("SOON", date(2025, 6, 1), 3))
+    pharmacy_shelves.dispense_prescription(
+        make_order(amoxicillin_antibiotic.id, quantity=5),
+        date(2025, 1, 1)
+    )
+    assert [b.quantity_in_stock for b in batches] == [48, 0, 0]
+
+
+def test_find_expired_batches(pharmacy_shelves):
+    assert pharmacy_shelves.find_expired_batches(date(2025, 1, 1)) == []
+    expired = pharmacy_shelves.find_expired_batches(date(2026, 12, 31))
+    assert [b.batch_number for b in expired] == ["B101"]
